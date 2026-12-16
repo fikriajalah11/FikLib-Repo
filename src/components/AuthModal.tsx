@@ -65,40 +65,41 @@ export function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Autentikasi Pengguna FikLib"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md overflow-hidden shadow-xl">
-        <div className="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+      <div className="bg-[var(--fl-bg)] border border-[var(--fl-border)] rounded-xl w-full max-w-md overflow-hidden">
+        <div className="px-6 py-4 bg-[var(--fl-surface-alt)] border-b border-[var(--fl-border)] text-[var(--fl-ink)] flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold">Akun FikLib Repository</h2>
-            <p className="text-xs text-sky-200">Masuk atau daftar untuk mengelola koleksi Anda</p>
+            <h2 className="text-base font-bold">Akun Perpustakaan FikLib</h2>
+            <p className="text-xs text-[var(--fl-ink-muted)]">
+              Masuk atau daftar untuk meminjam koleksi dan mengelola akun
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="p-1.5 text-slate-300 hover:text-white rounded-lg"
+            className="p-2 text-[var(--fl-ink-muted)] hover:text-[var(--fl-ink)] rounded-lg min-w-[40px] min-h-[40px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-6 space-y-5">
-          {/* Tab Switcher */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+          <div className="flex items-center gap-1 bg-[var(--fl-surface-alt)] border border-[var(--fl-border)] p-1 rounded-lg">
             <button
               type="button"
               onClick={() => {
                 setTab('login');
                 setError('');
               }}
-              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors ${
+              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors min-h-[36px] ${
                 tab === 'login'
-                  ? 'bg-white text-navy-900 shadow-xs'
-                  : 'text-slate-600 hover:text-navy-900'
+                  ? 'bg-[var(--fl-surface)] text-[var(--fl-ink)]'
+                  : 'text-[var(--fl-ink-muted)] hover:text-[var(--fl-ink)]'
               }`}
             >
               Masuk
@@ -109,10 +110,10 @@ export function AuthModal({
                 setTab('register');
                 setError('');
               }}
-              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors ${
+              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors min-h-[36px] ${
                 tab === 'register'
-                  ? 'bg-white text-navy-900 shadow-xs'
-                  : 'text-slate-600 hover:text-navy-900'
+                  ? 'bg-[var(--fl-surface)] text-[var(--fl-ink)]'
+                  : 'text-[var(--fl-ink-muted)] hover:text-[var(--fl-ink)]'
               }`}
             >
               Daftar Akun
@@ -124,10 +125,10 @@ export function AuthModal({
                   setTab('claim');
                   setError('');
                 }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors ${
+                className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors min-h-[36px] ${
                   tab === 'claim'
-                    ? 'bg-white text-navy-900 shadow-xs'
-                    : 'text-slate-600 hover:text-navy-900'
+                    ? 'bg-[var(--fl-surface)] text-[var(--fl-ink)]'
+                    : 'text-[var(--fl-ink-muted)] hover:text-[var(--fl-ink)]'
                 }`}
               >
                 Aktivasi Admin
@@ -136,8 +137,8 @@ export function AuthModal({
           </div>
 
           {tab === 'claim' ? (
-            <div className="bg-sky-50 border border-sky-200 rounded-lg p-3.5 text-xs text-navy-900 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+            <div className="bg-[var(--fl-ok-bg)] border border-[var(--fl-ok-border)] rounded-lg p-3.5 text-xs text-[var(--fl-ok-fg)] flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 {setupStatus.hasEnvPasscode
                   ? 'Masukkan passcode administrator server untuk mendaftarkan akun admin terotorisasi.'
@@ -147,7 +148,10 @@ export function AuthModal({
           ) : null}
 
           {error ? (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-3.5 py-2.5">
+            <div
+              role="alert"
+              className="bg-[var(--fl-err-bg)] border border-[var(--fl-err-border)] text-[var(--fl-err-fg)] text-xs rounded-lg px-3.5 py-2.5"
+            >
               {error}
             </div>
           ) : null}
@@ -155,7 +159,7 @@ export function AuthModal({
           <form onSubmit={handleSubmit} className="space-y-4">
             {tab !== 'login' ? (
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-[var(--fl-ink)] mb-1">
                   Nama Lengkap
                 </label>
                 <input
@@ -164,13 +168,13 @@ export function AuthModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="cth. Dr. Ahmad Fikri"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
                 />
               </div>
             ) : null}
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[var(--fl-ink)] mb-1">
                 Alamat Email Institusi / Pribadi
               </label>
               <input
@@ -179,12 +183,14 @@ export function AuthModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@fiklib.ac.id"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                className="w-full px-3.5 py-2.5 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Kata Sandi</label>
+              <label className="block text-xs font-medium text-[var(--fl-ink)] mb-1">
+                Kata Sandi
+              </label>
               <input
                 type="password"
                 required
@@ -192,23 +198,25 @@ export function AuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimal 8 karakter"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                className="w-full px-3.5 py-2.5 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
               />
             </div>
 
             {tab === 'register' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Afiliasi</label>
+                  <label className="block text-xs font-medium text-[var(--fl-ink)] mb-1">
+                    Afiliasi
+                  </label>
                   <input
                     type="text"
                     value={affiliation}
                     onChange={(e) => setAffiliation(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                    className="w-full px-3.5 py-2 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-[var(--fl-ink)] mb-1">
                     Fakultas / Prodi
                   </label>
                   <input
@@ -216,7 +224,7 @@ export function AuthModal({
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="cth. Teknik Informatika"
-                    className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                    className="w-full px-3.5 py-2 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
                   />
                 </div>
               </div>
@@ -224,7 +232,7 @@ export function AuthModal({
 
             {tab === 'claim' && setupStatus.hasEnvPasscode ? (
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-[var(--fl-ink)] mb-1">
                   Passcode Administrator Server
                 </label>
                 <input
@@ -233,7 +241,7 @@ export function AuthModal({
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="Masukkan ADMIN_PASSCODE"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
                 />
               </div>
             ) : null}
@@ -241,14 +249,14 @@ export function AuthModal({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 text-sm font-semibold text-white bg-navy-900 hover:bg-navy-800 disabled:opacity-60 rounded-lg transition-colors"
+              className="w-full py-2.5 text-sm font-semibold text-[var(--fl-btn-fg)] bg-[var(--fl-accent-dark)] hover:bg-[var(--fl-accent-dark-hover)] disabled:opacity-60 rounded-lg transition-colors min-h-[44px]"
             >
               {submitting
                 ? 'Memproses...'
                 : tab === 'login'
                   ? 'Masuk Sekarang'
                   : tab === 'register'
-                    ? 'Buat Akun Pengguna'
+                    ? 'Buat Akun Anggota'
                     : 'Aktifkan Administrator'}
             </button>
           </form>

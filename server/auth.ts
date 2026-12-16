@@ -10,6 +10,7 @@ export interface AuthUser {
   role: 'admin' | 'user';
   affiliation: string;
   department: string;
+  member_number?: string;
   status: 'active' | 'suspended';
   created_at: string;
 }
@@ -90,7 +91,7 @@ function extractBearerUser(req: Request): AuthUser | null {
 
   const user = db
     .prepare(
-      'SELECT id, name, email, role, affiliation, department, status, created_at FROM users WHERE id = ?'
+      'SELECT id, name, email, role, affiliation, department, member_number, status, created_at FROM users WHERE id = ?'
     )
     .get(payload.uid) as AuthUser | undefined;
 
