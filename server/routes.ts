@@ -528,85 +528,100 @@ export function registerApiRoutes(app: express.Application): void {
   });
 
   router.post('/auth/register', (req: Request, res: Response) => {
-    const { name, email, password, affiliation, department } = req.body ?? {};
-    if (typeof name !== 'string' || name.trim().length < 2) {
-      res.status(400).json({ error: 'Nama lengkap minimal 2 karakter.' });
-      return;
-    }
-    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      res.status(400).json({ error: 'Format email tidak valid.' });
-      return;
-    }
-    if (typeof password !== 'string' || password.length < 8) {
-      res.status(400).json({ error: 'Kata sandi minimal 8 karakter.' });
-      return;
-    }
+    try {
+      const { name, email, password, affiliation, department } = req.body ?? {};
+      if (typeof name !== 'string' || name.trim().length < 2) {
+        res.status(400).json({ error: 'Nama lengkap minimal 2 karakter.' });
+        return;
+      }
+      if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        res.status(400).json({ error: 'Format email tidak valid.' });
+        return;
+      }
+      if (typeof password !== 'string' || password.length < 8) {
+        res.status(400).json({ error: 'Kata sandi minimal 8 karakter.' });
+        return;
+      }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
-    if (existing) {
-      res.status(409).json({ error: 'Alamat email sudah terdaftar.' });
-      return;
+      const cleanEmail = email.trim().toLowerCase();
+      const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
+      if (existing) {
+        res.status(409).json({ error: 'Alamat email sudah terdaftar.' });
+        return;
+      }
+
+      const userId = `usr-${crypto.randomUUID()}`;
+      const memberNo = `MBR-${new Date().getFullYear()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      const now = new Date().toISOString();
+      const passwordHash = hashPassword(password);
+
+      db.prepare(
+        `INSERT INTO users (id, name, email, password_hash, role, affiliation, department, member_number, status, created_at)
+         VALUES (?, ?, ?, ?, 'user', ?, ?, ?, 'active', ?)`
+      ).run(
+        userId,
+        name.trim(),
+        cleanEmail,
+        passwordHash,
+        typeof affiliation === 'string' && affiliation.trim()
+          ? affiliation.trim().slice(0, 120)
+          : 'Universitas FikLib',
+        typeof department === 'string' ? department.trim().slice(0, 120) : '',
+        memberNo,
+        now
+      );
+
+      const user = db
+        .prepare(
+          'SELECT id, name, email, role, affiliation, department, member_number, status, created_at FROM users WHERE id = ?'
+        )
+        .get(userId);
+      const token = signSessionToken(userId);
+      res.status(201).json({ token, user });
+    } catch (err) {
+      console.error('Register error:', err);
+      res.status(500).json({ error: 'Terjadi kesalahan server saat mendaftarkan akun.' });
     }
-
-    const userId = `usr-${crypto.randomUUID()}`;
-    const memberNo = `MBR-${new Date().getFullYear()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-    const now = new Date().toISOString();
-    const passwordHash = hashPassword(password);
-
-    db.prepare(
-      `INSERT INTO users (id, name, email, password_hash, role, affiliation, department, member_number, status, created_at)
-       VALUES (?, ?, ?, ?, 'user', ?, ?, ?, 'active', ?)`
-    ).run(
-      userId,
-      name.trim(),
-      cleanEmail,
-      passwordHash,
-      typeof affiliation === 'string' && affiliation.trim()
-        ? affiliation.trim().slice(0, 120)
-        : 'Universitas FikLib',
-      typeof department === 'string' ? department.trim().slice(0, 120) : '',
-      memberNo,
-      now
-    );
-
-    const user = db
-      .prepare(
-        'SELECT id, name, email, role, affiliation, department, member_number, status, created_at FROM users WHERE id = ?'
-      )
-      .get(userId);
-    const token = signSessionToken(userId);
-    res.status(201).json({ token, user });
   });
 
   router.post('/auth/login', (req: Request, res: Response) => {
-    const { email, password } = req.body ?? {};
-    if (typeof email !== 'string' || typeof password !== 'string') {
-      res.status(400).json({ error: 'Email dan kata sandi wajib diisi.' });
-      return;
-    }
+    try {
+      const { email, password } = req.body ?? {};
+      if (
+        typeof email !== 'string' ||
+        typeof password !== 'string' ||
+        !email.trim() ||
+        !password
+      ) {
+        res.status(400).json({ error: 'Email dan kata sandi wajib diisi.' });
+        return;
+      }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const row = db
-      .prepare(
-        'SELECT id, name, email, password_hash, role, affiliation, department, member_number, status, created_at FROM users WHERE email = ?'
-      )
-      .get(cleanEmail) as
-      | (Record<string, unknown> & { password_hash: string; status: string; id: string })
-      | undefined;
+      const cleanEmail = email.trim().toLowerCase();
+      const row = db
+        .prepare(
+          'SELECT id, name, email, password_hash, role, affiliation, department, member_number, status, created_at FROM users WHERE email = ?'
+        )
+        .get(cleanEmail) as
+        | (Record<string, unknown> & { password_hash: string; status: string; id: string })
+        | undefined;
 
-    if (!row || !verifyPassword(password, row.password_hash)) {
-      res.status(401).json({ error: 'Email atau kata sandi salah.' });
-      return;
-    }
-    if (row.status !== 'active') {
-      res.status(403).json({ error: 'Akun Anda sedang dinonaktifkan oleh administrator.' });
-      return;
-    }
+      if (!row || !verifyPassword(password, row.password_hash)) {
+        res.status(401).json({ error: 'Email atau kata sandi salah.' });
+        return;
+      }
+      if (row.status !== 'active') {
+        res.status(403).json({ error: 'Akun Anda sedang dinonaktifkan oleh administrator.' });
+        return;
+      }
 
-    const { password_hash: _removed, ...user } = row;
-    const token = signSessionToken(row.id);
-    res.json({ token, user });
+      const { password_hash: _removed, ...user } = row;
+      const token = signSessionToken(row.id);
+      res.json({ token, user });
+    } catch (err) {
+      console.error('Login error:', err);
+      res.status(500).json({ error: 'Terjadi kesalahan server saat memproses login.' });
+    }
   });
 
   router.get('/auth/me', requireAuth, (req: AuthenticatedRequest, res: Response) => {

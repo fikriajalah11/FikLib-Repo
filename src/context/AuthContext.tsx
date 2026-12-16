@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { User } from '../types/repository';
+import { extractApiError, safeParseJson } from '../utils/http';
 
 interface SetupStatus {
   adminClaimed: boolean;
@@ -51,9 +52,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSetupStatus = useCallback(async () => {
     try {
-      const res = await fetch('/api/auth/setup-status');
-      if (res.ok) {
-        const data = (await res.json()) as SetupStatus;
+      const res = await fetch('/api/auth/setup-status', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      const { data } = await safeParseJson<SetupStatus>(res);
+      if (res.ok && data) {
         setSetupStatus(data);
       }
     } catch {
@@ -70,30 +74,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const apiFetch = useCallback(
     async (url: string, options: RequestInit = {}) => {
       const headers = new Headers(options.headers);
+      if (!headers.has('Accept')) {
+        headers.set('Accept', 'application/json');
+      }
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
       if (!(options.body instanceof FormData) && !headers.has('Content-Type') && options.body) {
         headers.set('Content-Type', 'application/json');
       }
-      return fetch(url, { ...options, headers });
+      return fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers,
+      });
     },
     [token]
   );
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Gagal masuk ke akun.');
+    let res: Response;
+    try {
+      res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+    } catch {
+      throw new Error('Gagal terhubung ke server FikLib. Periksa koneksi internet Anda lalu coba lagi.');
+    }
+
+    const { data, rawText } = await safeParseJson<{ token?: string; user?: User; error?: string }>(
+      res
+    );
+    if (!res.ok || !data?.token || !data?.user) {
+      throw new Error(
+        extractApiError(
+          res,
+          data as Record<string, unknown> | null,
+          rawText,
+          'Gagal masuk ke akun.'
+        )
+      );
     }
     setToken(data.token);
     setUser(data.user);
-    return data.user as User;
+    return data.user;
   }, []);
 
   const register = useCallback(
@@ -104,37 +134,83 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       affiliation?: string;
       department?: string;
     }) => {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Registrasi gagal.');
+      let res: Response;
+      try {
+        res = await fetch('/api/auth/register', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            ...payload,
+            name: payload.name.trim(),
+            email: payload.email.trim(),
+          }),
+        });
+      } catch {
+        throw new Error('Gagal terhubung ke server FikLib. Periksa koneksi internet Anda lalu coba lagi.');
+      }
+
+      const { data, rawText } = await safeParseJson<{ token?: string; user?: User; error?: string }>(
+        res
+      );
+      if (!res.ok || !data?.token || !data?.user) {
+        throw new Error(
+          extractApiError(
+            res,
+            data as Record<string, unknown> | null,
+            rawText,
+            'Registrasi gagal.'
+          )
+        );
       }
       setToken(data.token);
       setUser(data.user);
-      return data.user as User;
+      return data.user;
     },
     []
   );
 
   const claimAdmin = useCallback(
     async (payload: { name: string; email: string; password: string; passcode?: string }) => {
-      const res = await fetch('/api/auth/claim-admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Aktivasi administrator gagal.');
+      let res: Response;
+      try {
+        res = await fetch('/api/auth/claim-admin', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            ...payload,
+            name: payload.name.trim(),
+            email: payload.email.trim(),
+          }),
+        });
+      } catch {
+        throw new Error('Gagal terhubung ke server FikLib. Periksa koneksi internet Anda lalu coba lagi.');
+      }
+
+      const { data, rawText } = await safeParseJson<{ token?: string; user?: User; error?: string }>(
+        res
+      );
+      if (!res.ok || !data?.token || !data?.user) {
+        throw new Error(
+          extractApiError(
+            res,
+            data as Record<string, unknown> | null,
+            rawText,
+            'Aktivasi administrator gagal.'
+          )
+        );
       }
       setToken(data.token);
       setUser(data.user);
       setSetupStatus((prev) => ({ ...prev, adminClaimed: true }));
-      return data.user as User;
+      return data.user;
     },
     []
   );
@@ -147,16 +223,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       currentPassword?: string;
       newPassword?: string;
     }) => {
-      const res = await apiFetch('/api/auth/profile', {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal memperbarui profil.');
+      let res: Response;
+      try {
+        res = await apiFetch('/api/auth/profile', {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        throw new Error('Gagal terhubung ke server FikLib. Periksa koneksi internet Anda lalu coba lagi.');
+      }
+
+      const { data, rawText } = await safeParseJson<{ user?: User; error?: string }>(res);
+      if (!res.ok || !data?.user) {
+        throw new Error(
+          extractApiError(
+            res,
+            data as Record<string, unknown> | null,
+            rawText,
+            'Gagal memperbarui profil.'
+          )
+        );
       }
       setUser(data.user);
-      return data.user as User;
+      return data.user;
     },
     [apiFetch]
   );

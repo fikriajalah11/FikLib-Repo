@@ -11,9 +11,27 @@ export const AUDIO_STORAGE_DIR = path.resolve(ROOT_DIR, process.env.AUDIO_STORAG
 export const COVER_STORAGE_DIR = path.resolve(ROOT_DIR, process.env.COVER_STORAGE_DIR || './storage/covers');
 export const ADMIN_PASSCODE = (process.env.ADMIN_PASSCODE || '').trim();
 
-// Session signing key from environment with an ephemeral in-memory fallback
-export const SESSION_SECRET =
-  (process.env.SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
+// Session signing key from environment, persisted locally so tokens survive server restarts
+const SESSION_SECRET_FILE = path.resolve(path.dirname(DB_PATH), '.session-secret');
+
+function loadOrCreateSessionSecret(): string {
+  const fromEnv = (process.env.SESSION_SECRET || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    fs.mkdirSync(path.dirname(SESSION_SECRET_FILE), { recursive: true });
+    if (fs.existsSync(SESSION_SECRET_FILE)) {
+      const saved = fs.readFileSync(SESSION_SECRET_FILE, 'utf8').trim();
+      if (saved.length >= 32) return saved;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(SESSION_SECRET_FILE, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+
+export const SESSION_SECRET = loadOrCreateSessionSecret();
 
 export function ensureStorageDirectories(): void {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });

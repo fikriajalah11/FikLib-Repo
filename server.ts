@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import { PORT } from './server/config.ts';
 import { initializeDatabase } from './server/db.ts';
 import { registerApiRoutes } from './server/routes.ts';
@@ -17,20 +16,31 @@ async function startServer() {
 
   registerApiRoutes(app);
 
+  // Guarantee unmatched /api/* routes always return JSON instead of HTML/plain text
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
+  });
+
   // Global multer / API error handler
   app.use(
     (
-      err: Error,
+      err: Error & { status?: number },
       _req: express.Request,
       res: express.Response,
-      _next: express.NextFunction
+      next: express.NextFunction
     ) => {
-      res.status(400).json({ error: err.message || 'Permintaan tidak dapat diproses.' });
+      if (res.headersSent) {
+        next(err);
+        return;
+      }
+      const status = typeof err.status === 'number' && err.status >= 400 ? err.status : 400;
+      res.status(status).json({ error: err.message || 'Permintaan tidak dapat diproses.' });
     }
   );
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -40,7 +50,7 @@ async function startServer() {
     const distDir = path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));
-      app.get('/{*splat}', (_req, res) => {
+      app.get('*', (_req, res) => {
         res.sendFile(path.join(distDir, 'index.html'));
       });
     }

@@ -194,10 +194,10 @@ export function AuthModal({
               <input
                 type="password"
                 required
-                minLength={8}
+                minLength={tab === 'login' ? 1 : 8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
+                placeholder={tab === 'login' ? 'Masukkan kata sandi' : 'Minimal 8 karakter'}
                 className="w-full px-3.5 py-2.5 text-sm bg-[var(--fl-surface)] text-[var(--fl-ink)] border border-[var(--fl-border)] rounded-lg focus:outline-none focus:border-[var(--fl-accent)]"
               />
             </div>
